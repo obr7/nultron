@@ -1,33 +1,56 @@
-// Nultron launcher window.
-// M1: frameless, always on top, Esc hides it, Ctrl+Q quits Nultron.
-import { LineEdit } from "std-widgets.slint";
+// Nultron launcher window: a clean search bar, and a results list under it.
+// Styled after Windows 11 / PowerToys Run: dark, rounded, quiet.
+
+export struct ResultRow {
+    title: string,
+    letter: string,
+}
 
 export component LauncherWindow inherits Window {
     title: "Nultron";
-    width: 680px;
-    height: 420px;
     no-frame: true;
     always-on-top: true;
-    background: #12151c;
-    default-font-size: 16px;
+    width: 720px;
+    // Only the search bar when nothing is typed; grows with the results.
+    height: bar-height + (results.length > 0 ? 1px + 36px + results.length * row-height + 8px : 0px);
+    background: #202020;
+    default-font-family: "Segoe UI";
 
-    in-out property <string> hint: "Type to search";
+    in property <[ResultRow]> results;
+    in property <string> notice;           // e.g. "Alt+Space is taken…"
+    in-out property <int> selected: 0;
+    in-out property <string> query;
+
     callback query-changed(string);
+    callback launch(int);
     callback hide-requested();
     callback quit-requested();
 
+    property <length> bar-height: 64px;
+    property <length> row-height: 44px;
+
     // Called from Rust each time the window is shown: empty box, cursor in it.
     public function reset() {
-        search.text = "";
+        input.text = "";
+        root.query = "";
+        root.selected = 0;
         root.query-changed("");
-        search.focus();
+        input.focus();
     }
 
-    // Keys the search box doesn't use (Esc, Ctrl+Q) bubble up to here.
     FocusScope {
-        key-pressed(event) => {
+        // capture-key-pressed runs before the search box sees the key, so arrows and Esc always work.
+        capture-key-pressed(event) => {
             if (event.text == Key.Escape) {
                 root.hide-requested();
+                return accept;
+            }
+            if (event.text == Key.DownArrow) {
+                root.selected = min(root.selected + 1, root.results.length - 1);
+                return accept;
+            }
+            if (event.text == Key.UpArrow) {
+                root.selected = max(root.selected - 1, 0);
                 return accept;
             }
             if (event.modifiers.control && (event.text == "q" || event.text == "Q")) {
@@ -39,32 +62,129 @@ export component LauncherWindow inherits Window {
 
         Rectangle {
             border-width: 1px;
-            border-color: #2a3242;
+            border-color: #383838;
 
             VerticalLayout {
-                padding: 16px;
-                spacing: 12px;
+                // ---- Search bar ----
+                HorizontalLayout {
+                    height: root.bar-height;
+                    padding-left: 22px;
+                    padding-right: 22px;
+                    spacing: 14px;
 
-                search := LineEdit {
-                    placeholder-text: "Search apps, settings, links…";
-                    font-size: 20px;
-                    edited(text) => { root.query-changed(text); }
+                    Path {
+                        width: 20px;
+                        height: 20px;
+                        y: (root.bar-height - 20px) / 2;
+                        viewbox-width: 24;
+                        viewbox-height: 24;
+                        fill: #cfcfcf;
+                        commands: "M10 2.5a7.5 7.5 0 0 1 5.96 12.05l5.25 5.24a1 1 0 0 1-1.42 1.42l-5.24-5.25A7.5 7.5 0 1 1 10 2.5Zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11Z";
+                    }
+
+                    Rectangle {
+                        horizontal-stretch: 1;
+                        Text {
+                            width: 100%;
+                            text: root.notice != "" ? root.notice : "Start typing…";
+                            visible: input.text == "";
+                            color: root.notice != "" ? #e0a060 : #8a8a8a;
+                            font-size: 18px;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                        input := TextInput {
+                            width: 100%;
+                            height: 100%;
+                            single-line: true;
+                            font-size: 18px;
+                            color: #f3f3f3;
+                            selection-background-color: #2f5f8f;
+                            vertical-alignment: center;
+                            edited => {
+                                root.query = self.text;
+                                root.selected = 0;
+                                root.query-changed(self.text);
+                            }
+                            accepted => { root.launch(root.selected); }
+                        }
+                    }
                 }
 
-                Rectangle {
-                    vertical-stretch: 1;
-                    border-radius: 10px;
-                    background: #1a1f2a;
+                // ---- Results ----
+                if root.results.length > 0: Rectangle {
+                    height: 1px;
+                    background: #333333;
+                }
+
+                if root.results.length > 0: HorizontalLayout {
+                    height: 36px;
+                    padding-left: 22px;
                     Text {
-                        text: root.hint;
-                        color: #8fa3c7;
-                        horizontal-alignment: center;
+                        text: "Applications";
+                        color: #c8c8c8;
+                        font-size: 13px;
+                        font-weight: 600;
                         vertical-alignment: center;
                     }
                 }
+
+                for row[i] in root.results: Rectangle {
+                    height: root.row-height;
+
+                    // Selected row: soft highlight with a small blue bar on the left.
+                    Rectangle {
+                        x: 8px;
+                        width: parent.width - 16px;
+                        height: parent.height - 4px;
+                        border-radius: 6px;
+                        background: i == root.selected ? #2d2d2d : (touch.has-hover ? #262626 : transparent);
+                        Rectangle {
+                            x: 0px;
+                            width: 3px;
+                            height: 16px;
+                            border-radius: 1.5px;
+                            background: #4cc2ff;
+                            visible: i == root.selected;
+                        }
+                    }
+
+                    HorizontalLayout {
+                        padding-left: 22px;
+                        padding-right: 22px;
+                        spacing: 14px;
+
+                        Rectangle {
+                            width: 28px;
+                            height: 28px;
+                            y: (root.row-height - 28px) / 2;
+                            border-radius: 5px;
+                            background: #2f2f2f;
+                            Text {
+                                text: row.letter;
+                                color: #e6e6e6;
+                                font-size: 13px;
+                                font-weight: 600;
+                            }
+                        }
+                        Text {
+                            text: row.title;
+                            color: #f3f3f3;
+                            font-size: 15px;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                    }
+
+                    touch := TouchArea {
+                        clicked => { root.launch(i); }
+                    }
+                }
+
+                if root.results.length > 0: Rectangle { height: 8px; }
             }
         }
     }
 
-    init => { search.focus(); }
+    init => { input.focus(); }
 }
