@@ -3,7 +3,8 @@ name = "nultron"
 version = "0.1.0"
 edition = "2021"
 description = "Ibrahim's own launcher for Windows"
-license = "LicenseRef-Proprietary"
+# Slint is used under GPL-3.0 (no badge needed). This only matters if the app is ever shared.
+license = "GPL-3.0-only"
 publish = false
 
 [dependencies]

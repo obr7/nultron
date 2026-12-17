@@ -1,5 +1,5 @@
 // Nultron launcher window (M0: an empty window with a search box).
-import { LineEdit, AboutSlint } from "std-widgets.slint";
+import { LineEdit } from "std-widgets.slint";
 
 export component LauncherWindow inherits Window {
     title: "Nultron";
@@ -31,12 +31,6 @@ export component LauncherWindow inherits Window {
                 horizontal-alignment: center;
                 vertical-alignment: center;
             }
-        }
-
-        // Required by the Slint royalty-free licence; moves to the About page in M5.
-        HorizontalLayout {
-            alignment: end;
-            AboutSlint { max-height: 64px; }
         }
     }
 
