@@ -37,6 +37,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let window = LauncherWindow::new()?;
 
+    // --- Only one Nultron: a second copy just tells this one to show, then exits ---
+    let weak = window.as_weak();
+    if platform::already_running(move || show_from_any_thread(&weak)) {
+        return Ok(());
+    }
+
     // App list: last saved copy now, fresh copy from Windows in the background.
     let index: Arc<Mutex<Vec<apps::App>>> = Arc::new(Mutex::new(apps::load_cached()));
     let last_refresh: Rc<RefCell<Option<Instant>>> = Rc::new(RefCell::new(None));
@@ -167,6 +173,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         std::mem::forget(timer); // keep it running for the life of the app
     }
 
+    // --- Tray icon: left click shows, right click → Show / Quit ---
+    let weak = window.as_weak();
+    let _tray = platform::create_tray(
+        move || show_from_any_thread(&weak),
+        || {
+            let _ = slint::invoke_from_event_loop(|| {
+                let _ = slint::quit_event_loop();
+            });
+        },
+    );
+
     // Show once at start so it's clear Nultron is running.
     show_launcher(&window);
 
@@ -204,6 +221,20 @@ fn refresh_apps(
                 }
             }
         });
+    });
+}
+
+/// Show the launcher from a background thread (tray click, second copy started).
+fn show_from_any_thread(weak: &slint::Weak<LauncherWindow>) {
+    let weak = weak.clone();
+    let _ = slint::invoke_from_event_loop(move || {
+        if let Some(w) = weak.upgrade() {
+            if !w.window().is_visible() {
+                show_launcher(&w);
+            } else {
+                place_and_focus(&w);
+            }
+        }
     });
 }
 
