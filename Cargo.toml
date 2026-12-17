@@ -1,0 +1,21 @@
+[package]
+name = "nultron"
+version = "0.1.0"
+edition = "2021"
+description = "Ibrahim's own launcher for Windows"
+license = "LicenseRef-Proprietary"
+publish = false
+
+[dependencies]
+slint = "1.19"
+
+[build-dependencies]
+slint-build = "1.19"
+
+# Small, fast release build: optimised, one unit, symbols stripped.
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

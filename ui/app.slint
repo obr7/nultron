@@ -1,0 +1,44 @@
+// Nultron launcher window (M0: an empty window with a search box).
+import { LineEdit, AboutSlint } from "std-widgets.slint";
+
+export component LauncherWindow inherits Window {
+    title: "Nultron";
+    width: 680px;
+    height: 420px;
+    background: #12151c;
+    default-font-size: 16px;
+
+    in-out property <string> hint: "Type to search";
+    callback query-changed(string);
+
+    VerticalLayout {
+        padding: 16px;
+        spacing: 12px;
+
+        search := LineEdit {
+            placeholder-text: "Search apps, settings, links…";
+            font-size: 20px;
+            edited(text) => { root.query-changed(text); }
+        }
+
+        Rectangle {
+            vertical-stretch: 1;
+            border-radius: 10px;
+            background: #1a1f2a;
+            Text {
+                text: root.hint;
+                color: #8fa3c7;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+
+        // Required by the Slint royalty-free licence; moves to the About page in M5.
+        HorizontalLayout {
+            alignment: end;
+            AboutSlint { max-height: 64px; }
+        }
+    }
+
+    init => { search.focus(); }
+}
