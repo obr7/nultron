@@ -1,35 +1,67 @@
-// Nultron launcher window (M0: an empty window with a search box).
+// Nultron launcher window.
+// M1: frameless, always on top, Esc hides it, Ctrl+Q quits Nultron.
 import { LineEdit } from "std-widgets.slint";
 
 export component LauncherWindow inherits Window {
     title: "Nultron";
     width: 680px;
     height: 420px;
+    no-frame: true;
+    always-on-top: true;
     background: #12151c;
     default-font-size: 16px;
 
     in-out property <string> hint: "Type to search";
     callback query-changed(string);
+    callback hide-requested();
+    callback quit-requested();
 
-    VerticalLayout {
-        padding: 16px;
-        spacing: 12px;
+    // Called from Rust each time the window is shown: empty box, cursor in it.
+    public function reset() {
+        search.text = "";
+        root.query-changed("");
+        search.focus();
+    }
 
-        search := LineEdit {
-            placeholder-text: "Search apps, settings, links…";
-            font-size: 20px;
-            edited(text) => { root.query-changed(text); }
+    // Keys the search box doesn't use (Esc, Ctrl+Q) bubble up to here.
+    FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.hide-requested();
+                return accept;
+            }
+            if (event.modifiers.control && (event.text == "q" || event.text == "Q")) {
+                root.quit-requested();
+                return accept;
+            }
+            reject
         }
 
         Rectangle {
-            vertical-stretch: 1;
-            border-radius: 10px;
-            background: #1a1f2a;
-            Text {
-                text: root.hint;
-                color: #8fa3c7;
-                horizontal-alignment: center;
-                vertical-alignment: center;
+            border-width: 1px;
+            border-color: #2a3242;
+
+            VerticalLayout {
+                padding: 16px;
+                spacing: 12px;
+
+                search := LineEdit {
+                    placeholder-text: "Search apps, settings, links…";
+                    font-size: 20px;
+                    edited(text) => { root.query-changed(text); }
+                }
+
+                Rectangle {
+                    vertical-stretch: 1;
+                    border-radius: 10px;
+                    background: #1a1f2a;
+                    Text {
+                        text: root.hint;
+                        color: #8fa3c7;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
             }
         }
     }

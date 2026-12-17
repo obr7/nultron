@@ -11,3 +11,4 @@ Ibrahim's own launcher for Windows, built in Rust with Slint. Private project.
 
 ## Status
 - M0: empty launcher window with a search box. Done.
+- M1: Alt+Space shows/hides, Esc / click outside / Alt+F4 hide, Ctrl+Q quits, frameless, always on top, centred. Done (focus on Windows to confirm).
